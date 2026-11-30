@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 const pageContent = {
   nosotros: {
     title: 'Sobre nosotros',
-    description: 'Tienda Gamer reúne videojuegos de distintos géneros para que encuentres tu próxima aventura.',
+    description: 'Level-Up Gamer reúne videojuegos de distintos géneros para que encuentres tu próxima aventura.',
     banner: {
       src: '/images/legacy/banner2.png',
       alt: 'Ilustración de videojuegos para presentar la tienda'
@@ -91,7 +91,7 @@ const InfoPage = ({ page }) => {
   return (
     <main className="container py-5">
       <header className="mb-4">
-        <p className="eyebrow">Tienda Gamer</p>
+        <p className="eyebrow">Level-Up Gamer</p>
         <h1 className="section-title mt-2">{content.title}</h1>
         <p className="lead text-muted mt-3 mb-0">{content.description}</p>
       </header>

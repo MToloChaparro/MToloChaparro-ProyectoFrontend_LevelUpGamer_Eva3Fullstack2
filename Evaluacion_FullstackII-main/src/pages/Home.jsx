@@ -8,19 +8,31 @@ const Home = ({ view = 'home' }) => {
   const query = (searchParams.get('q') || '').trim().toLowerCase();
 
   const [productos, setProductos] = useState([]);
+  const [categoriasApi, setCategoriasApi] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
-  const [selectedCategory, setSelectedCategory] = useState('Todas');
+
+  const [selectedMacro, setSelectedMacro] = useState('Todas');
+  const [selectedSub, setSelectedSub] = useState('Todas');
   const [showOffersOnly, setShowOffersOnly] = useState(view === 'offers');
 
-  // FIX: Cargar productos desde la API del backend
+  useEffect(() => {
+    setShowOffersOnly(view === 'offers');
+  }, [view]);
+
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
-    api.getProductos()
-      .then((data) => {
-        if (isMounted) setProductos(data);
+
+    Promise.all([
+      api.getProductos(),
+      api.getCategorias ? api.getCategorias().catch(() => []) : Promise.resolve([])
+    ])
+      .then(([prodsData, catsData]) => {
+        if (isMounted) {
+          setProductos(prodsData || []);
+          setCategoriasApi(catsData || []);
+        }
       })
       .catch((err) => {
         if (isMounted) setError(err.message || 'Error al cargar los productos');
@@ -28,38 +40,78 @@ const Home = ({ view = 'home' }) => {
       .finally(() => {
         if (isMounted) setLoading(false);
       });
+
     return () => { isMounted = false; };
   }, []);
 
-  // Extraer categorías únicas (usando el objeto categoría del backend)
-  const categoryList = ['Todas', ...new Set(productos.map((p) => p.categoria?.nombre || p.categoria))].filter(Boolean);
+  // Combina las categorías registradas en el backend con las de los productos
+  const allCategoryNames = [
+    ...new Set([
+      ...categoriasApi.map((c) => c.nombre || c),
+      ...productos.map((p) => p.categoria?.nombre || p.categoria),
+    ]),
+  ].filter(Boolean);
+
+  // Nivel 1: Macro-categorías únicas (texto antes de " - ")
+  const macroList = [
+    'Todas',
+    ...new Set(
+      allCategoryNames.map((name) =>
+        name.includes(' - ') ? name.split(' - ')[0].trim() : name.trim()
+      )
+    ),
+  ];
+
+  // Nivel 2: Subcategorías pertenecientes a la macro seleccionada
+  const subCategoryList =
+    selectedMacro === 'Todas'
+      ? []
+      : allCategoryNames
+          .filter((name) => name.startsWith(`${selectedMacro} - `))
+          .map((name) => ({
+            fullName: name,
+            shortName: name.split(' - ')[1].trim(),
+          }));
 
   const handleScrollToCatalog = () => {
     document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleSelectMacro = (macro) => {
+    setSelectedMacro(macro);
+    setSelectedSub('Todas');
+    setShowOffersOnly(false);
+    handleScrollToCatalog();
+  };
+
   const handleOffers = () => {
-    setSelectedCategory('Todas');
+    setSelectedMacro('Todas');
+    setSelectedSub('Todas');
     setShowOffersOnly(true);
     handleScrollToCatalog();
   };
 
   const handleCatalog = () => {
-    setSelectedCategory('Todas');
+    setSelectedMacro('Todas');
+    setSelectedSub('Todas');
     setShowOffersOnly(false);
     handleScrollToCatalog();
   };
 
-  // 1. Filtrar por categoría seleccionada
-  const filteredByCategory = selectedCategory === 'Todas'
-    ? productos
-    : productos.filter((prod) => (prod.categoria?.nombre || prod.categoria) === selectedCategory);
+  // 1. Filtrar por Macro-categoría y Subcategoría
+  const filteredByCategory = productos.filter((prod) => {
+    const catName = prod.categoria?.nombre || prod.categoria || '';
+    if (selectedMacro === 'Todas') return true;
+    if (selectedSub === 'Todas') {
+      return catName === selectedMacro || catName.startsWith(`${selectedMacro} - `);
+    }
+    return catName === selectedSub;
+  });
 
   // 2. Filtrar por ofertas y buscador (query)
   const productsToShow = filteredByCategory.filter((prod) => {
-    // Validar si tiene oferta real
     const tieneOferta = prod.precioOferta != null && prod.precioOferta > 0 && prod.precioOferta < prod.precio;
-    
+
     if (showOffersOnly && !tieneOferta) return false;
 
     if (query) {
@@ -73,6 +125,18 @@ const Home = ({ view = 'home' }) => {
 
     return true;
   });
+
+  const catalogHeading = query
+    ? `Resultados para: "${query}"`
+    : showOffersOnly
+    ? 'Ofertas destacadas'
+    : selectedSub !== 'Todas'
+    ? selectedSub
+    : selectedMacro !== 'Todas'
+    ? selectedMacro
+    : view === 'categories'
+    ? 'Explora las categorías'
+    : 'Nuestros videojuegos';
 
   return (
     <main className="page-shell">
@@ -110,29 +174,55 @@ const Home = ({ view = 'home' }) => {
       </section>
 
       <section className="container py-4">
-        <div className="d-flex flex-wrap gap-2 justify-content-center mb-4">
-          {categoryList.map((categoria) => (
+        {/* Nivel 1: Macro-categorías */}
+        <div className="d-flex flex-wrap gap-2 justify-content-center mb-3">
+          {macroList.map((macro) => (
             <button
               type="button"
-              key={categoria}
-              className={`category-pill ${selectedCategory === categoria ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedCategory(categoria);
-                setShowOffersOnly(false);
-                handleScrollToCatalog();
-              }}
+              key={macro}
+              className={`category-pill ${selectedMacro === macro ? 'active' : ''}`}
+              onClick={() => handleSelectMacro(macro)}
             >
-              {categoria}
+              {macro}
             </button>
           ))}
         </div>
+
+        {/* Nivel 2: Subcategorías (se despliega al seleccionar Videojuegos, Consolas, Figuras, etc.) */}
+        {subCategoryList.length > 0 && (
+          <div className="d-flex flex-wrap gap-2 justify-content-center mb-3">
+            <button
+              type="button"
+              className={`category-pill btn-sm ${selectedSub === 'Todas' ? 'active' : ''}`}
+              style={{ fontSize: '0.85rem', padding: '0.35rem 0.9rem' }}
+              onClick={() => {
+                setSelectedSub('Todas');
+                setShowOffersOnly(false);
+              }}
+            >
+              Todo {selectedMacro}
+            </button>
+            {subCategoryList.map((sub) => (
+              <button
+                type="button"
+                key={sub.fullName}
+                className={`category-pill btn-sm ${selectedSub === sub.fullName ? 'active' : ''}`}
+                style={{ fontSize: '0.85rem', padding: '0.35rem 0.9rem' }}
+                onClick={() => {
+                  setSelectedSub(sub.fullName);
+                  setShowOffersOnly(false);
+                }}
+              >
+                {sub.shortName}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="catalogo" className="container pb-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <h2 className="section-title">
-            {query ? `Resultados para: "${query}"` : showOffersOnly ? 'Ofertas destacadas' : view === 'categories' ? 'Explora las categorías' : 'Nuestros videojuegos'}
-          </h2>
+          <h2 className="section-title">{catalogHeading}</h2>
           {!loading && <span className="text-muted">{productsToShow.length} productos</span>}
         </div>
 

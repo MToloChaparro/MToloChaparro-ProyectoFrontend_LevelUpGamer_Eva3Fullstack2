@@ -17,7 +17,7 @@ const Navbar = () => {
     if (q) {
       navigate(`/?q=${encodeURIComponent(q)}`);
     } else {
-      navigate('/'); // sin query, va a la home limpia
+      navigate('/');
     }
   };
 
@@ -147,6 +147,13 @@ const Navbar = () => {
               <li className="nav-item">
                 <Link className="nav-link text-white" to="/contacto" onClick={closeMenu}>Contacto</Link>
               </li>
+              {hasRole('ADMINISTRADOR', 'VENDEDOR') && (
+                <li className="nav-item">
+                  <Link className="nav-link text-warning fw-semibold" to="/admin" onClick={closeMenu}>
+                    Administración
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
         </div>
