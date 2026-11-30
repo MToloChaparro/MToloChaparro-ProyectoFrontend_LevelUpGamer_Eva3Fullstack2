@@ -10,22 +10,22 @@ const ProfilePage = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
-  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loadedForUserId, setLoadedForUserId] = useState(null);
   const [ordersError, setOrdersError] = useState('');
+  const loadingOrders = Boolean(user) && loadedForUserId !== user.id;
 
   useEffect(() => {
     if (!user) return;
     let isMounted = true;
-    setLoadingOrders(true);
     api.misOrdenes()
       .then((data) => {
-        if (isMounted) setOrders(data);
+        if (isMounted) { setOrders(data); setLoadedForUserId(user.id); }
       })
       .catch((err) => {
-        if (isMounted) setOrdersError(err.message || 'No se pudieron cargar tus compras');
+        if (isMounted) { setOrdersError(err.message || 'No se pudieron cargar tus compras'); setLoadedForUserId(user.id); }
       })
       .finally(() => {
-        if (isMounted) setLoadingOrders(false);
+        if (isMounted) setLoadedForUserId(user.id);
       });
     return () => { isMounted = false; };
   }, [user]);
@@ -35,8 +35,8 @@ const ProfilePage = () => {
       <main className="container py-5">
         <div className="summary-box text-center">
           <h1>Tu perfil</h1>
-          <p>Inicia sesión para ver tu cuenta y tus compras.</p>
-          <Link className="btn btn-primary" to="/iniciar-sesion">Iniciar sesión</Link>
+          <p>Inicia sesiÃƒÂ³n para ver tu cuenta y tus compras.</p>
+          <Link className="btn btn-primary" to="/iniciar-sesion">Iniciar sesiÃƒÂ³n</Link>
         </div>
       </main>
     );
@@ -55,14 +55,14 @@ const ProfilePage = () => {
             <div className="d-flex justify-content-between align-items-center mb-4">
               <h1 className="h3 mb-0">Mi perfil</h1>
               <button type="button" className="btn btn-outline-danger btn-sm" onClick={handleSignOut}>
-                Cerrar sesión
+                Cerrar sesiÃƒÂ³n
               </button>
             </div>
             <dl className="mb-0">
               <dt className="text-muted small">Nombre completo</dt>
               <dd className="mb-3">{user.nombre} {user.apellidos}</dd>
 
-              <dt className="text-muted small">Correo electrónico</dt>
+              <dt className="text-muted small">Correo electrÃƒÂ³nico</dt>
               <dd className="mb-3">{user.correo}</dd>
 
               <dt className="text-muted small">Rol</dt>
@@ -81,7 +81,7 @@ const ProfilePage = () => {
             ) : ordersError ? (
               <div className="alert alert-danger mb-0">{ordersError}</div>
             ) : orders.length === 0 ? (
-              <p className="text-muted mb-0">Aún no tienes compras registradas.</p>
+              <p className="text-muted mb-0">AÃƒÂºn no tienes compras registradas.</p>
             ) : (
               <ul className="list-group list-group-flush">
                 {orders.map((order) => (
@@ -91,12 +91,12 @@ const ProfilePage = () => {
                       <span className="badge bg-primary">{order.estado}</span>
                     </div>
                     <small className="text-muted d-block">
-                      {new Date(order.fecha).toLocaleString('es-CL')} · {order.direccion}
+                      {new Date(order.fecha).toLocaleString('es-CL')} Ã‚Â· {order.direccion}
                     </small>
                     <ul className="small text-muted mt-2 mb-2">
                       {order.lineas?.map((l, idx) => (
                         <li key={idx}>
-                          {l.producto} × {l.cantidad} ({formatPrice(l.precioUnitario)} c/u)
+                          {l.producto} Ãƒâ€” {l.cantidad} ({formatPrice(l.precioUnitario)} c/u)
                         </li>
                       ))}
                     </ul>

@@ -35,7 +35,7 @@ const Navbar = () => {
         <div className="container py-2">
           <Link className="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-dark" to="/">
             <span className="brand-mark">🎮</span>
-            <span>Tienda Gamer</span>
+            <span>Level-Up Games</span>
           </Link>
 
           {/* Buscador (desktop) */}

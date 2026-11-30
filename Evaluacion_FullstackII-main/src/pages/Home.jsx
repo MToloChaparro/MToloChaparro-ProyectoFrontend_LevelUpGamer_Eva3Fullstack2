@@ -14,15 +14,12 @@ const Home = ({ view = 'home' }) => {
 
   const [selectedMacro, setSelectedMacro] = useState('Todas');
   const [selectedSub, setSelectedSub] = useState('Todas');
-  const [showOffersOnly, setShowOffersOnly] = useState(view === 'offers');
-
-  useEffect(() => {
-    setShowOffersOnly(view === 'offers');
-  }, [view]);
+  const [offersOverride, setOffersOverride] = useState(null);
+  const showOffersOnly = offersOverride?.forView === view ? offersOverride.value : view === 'offers';
+  const setShowOffersOnly = (val) => setOffersOverride({ forView: view, value: val });
 
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
 
     Promise.all([
       api.getProductos(),

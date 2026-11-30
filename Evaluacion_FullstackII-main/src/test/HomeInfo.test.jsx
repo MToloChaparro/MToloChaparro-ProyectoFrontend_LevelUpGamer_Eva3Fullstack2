@@ -7,33 +7,9 @@ import { CartProvider } from '../context/CartContext';
 import { api } from '../services/api';
 
 const sampleProducts = [
-  {
-    id: 1,
-    nombre: 'The Legend of Zelda',
-    categoria: { id: 1, nombre: 'Aventura' },
-    precio: 59990,
-    precioOferta: null,
-    stock: 5,
-    imagenUrl: '/images/zelda.png',
-  },
-  {
-    id: 2,
-    nombre: 'Overwatch',
-    categoria: { id: 2, nombre: 'Shooter' },
-    precio: 39990,
-    precioOferta: null,
-    stock: 8,
-    imagenUrl: '/images/ow.png',
-  },
-  {
-    id: 3,
-    nombre: 'Fortnite',
-    categoria: { id: 2, nombre: 'Shooter' },
-    precio: 29990,
-    precioOferta: 14990,
-    stock: 12,
-    imagenUrl: '/images/fn.png',
-  },
+  { id: 1, nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' }, precio: 59990, precioOferta: null, stock: 5, imagenUrl: '/images/zelda.png' },
+  { id: 2, nombre: 'Overwatch', categoria: { id: 2, nombre: 'Shooter' }, precio: 39990, precioOferta: null, stock: 8, imagenUrl: '/images/ow.png' },
+  { id: 3, nombre: 'Fortnite', categoria: { id: 2, nombre: 'Shooter' }, precio: 29990, precioOferta: 14990, stock: 12, imagenUrl: '/images/fn.png' },
 ];
 
 const sampleCategories = [
@@ -57,9 +33,7 @@ describe('Catalogo e informacion de la tienda', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('The Legend of Zelda')).toBeTruthy();
-    });
+    await waitFor(() => expect(screen.getByText('The Legend of Zelda')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Shooter' }));
 
@@ -76,9 +50,7 @@ describe('Catalogo e informacion de la tienda', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Fortnite')).toBeTruthy();
-    });
+    await waitFor(() => expect(screen.getByText('Fortnite')).toBeTruthy());
 
     expect(screen.getByRole('heading', { name: 'Ofertas destacadas' })).toBeTruthy();
     expect(screen.queryByText('The Legend of Zelda')).toBeNull();
@@ -97,8 +69,9 @@ describe('Catalogo e informacion de la tienda', () => {
     fireEvent.click(screen.getByRole('button', { name: /Guardar mensaje/i }));
 
     const saved = JSON.parse(localStorage.getItem('demo-messages') || '[]');
-    expect(saved.length).toBeGreaterThan(0);
-    expect(saved[saved.length - 1].message).toBe('Consulta de prueba');
+    expect(saved.length).toBe(1);
+    // InfoPage inserta el mensaje mas reciente al inicio
+    expect(saved[0].message).toBe('Consulta de prueba');
   });
 
   it('renderiza articulos individuales del blog por su ruta', () => {

@@ -14,12 +14,9 @@ const ProductPage = () => {
   // FIX: Cargar el producto desde el backend usando el ID de la URL
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
-    setError('');
-    
     api.getProducto(productId)
       .then((data) => {
-        if (isMounted) setProduct(data);
+        if (isMounted) { setError(''); setProduct(data); }
       })
       .catch((err) => {
         if (isMounted) setError(err.message || 'Producto no encontrado');

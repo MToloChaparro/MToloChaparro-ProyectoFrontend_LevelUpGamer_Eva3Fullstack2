@@ -9,10 +9,7 @@ import AdminPage from '../pages/AdminPage';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { api, tokenStore } from '../services/api';
-
-const setRowFiles = (el, files) => { Object.defineProperty(el, 'files', { value: files, configurable: true }); fireEvent.change(el, { target: { files } }); };
-
-function pickFiles(el, files) { if (!el) throw new Error("Input file no encontrado"); const dt = new DataTransfer(); for (const f of files) dt.items.add(f); el.files = dt.files; fireEvent.change(el, { target: { files: dt.files }, currentTarget: { files: dt.files } }); }
+import { pickFiles } from './helpers';
 
 describe('Flujos de cuenta, perfil y carrito', () => {
   beforeEach(() => {
@@ -160,13 +157,11 @@ describe('Flujos de cuenta, perfil y carrito', () => {
       onload: null,
       onerror: null,
       readAsDataURL: jasmine.createSpy('readAsDataURL').and.callFake(() => {
-        setTimeout(() => {
-          readerMock.result = dataUrl;
-          if (readerMock.onload) readerMock.onload();
-        }, 0);
+        readerMock.result = dataUrl;
+        if (readerMock.onload) readerMock.onload();
       }),
     };
-    spyOn(window, 'FileReader').and.callFake(() => readerMock);
+    spyOn(window, 'FileReader').and.returnValue(readerMock);
 
     tokenStore.set('jwt-admin', 'refresh-admin');
     spyOn(api, 'me').and.resolveTo({ id: 1, nombre: 'Admin', correo: 'admin@duoc.cl', rol: 'ADMINISTRADOR' });
@@ -188,13 +183,16 @@ describe('Flujos de cuenta, perfil y carrito', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('The Legend of Zelda')).toBeTruthy());
+    await screen.findByText('The Legend of Zelda');
     const file = new File(['mocked image'], 'mock.png', { type: 'image/png' });
-    pickFiles(screen.getByLabelText(/Cambiar imagen de The Legend of Zelda/i), [file]);
+    pickFiles(await screen.findByLabelText(/Cambiar imagen de The Legend of Zelda/i), [file]);
 
     await waitFor(() => {
-      expect(readerMock.readAsDataURL).toHaveBeenCalled();
-      expect(api.actualizarProducto).toHaveBeenCalled();
-    });
+      if (!readerMock.readAsDataURL.calls.count() || !api.actualizarProducto.calls.count()) {
+        throw new Error('Esperando readAsDataURL y actualizarProducto');
+      }
+    }, { timeout: 2000 });
+    expect(readerMock.readAsDataURL).toHaveBeenCalled();
+    expect(api.actualizarProducto).toHaveBeenCalled();
   });
 });

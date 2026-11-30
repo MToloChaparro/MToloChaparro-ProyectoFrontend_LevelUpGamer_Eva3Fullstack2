@@ -42,30 +42,25 @@ describe('Pruebas en ProductCard', () => {
   });
 
   it('Debe mostrar "GRATIS" si el precio es 0', () => {
-    const freeProduct = { ...mockProduct, precio: 0, precioOferta: null };
-    renderProduct(freeProduct);
+    renderProduct({ ...mockProduct, precio: 0, precioOferta: null });
     expect(screen.getByText('GRATIS')).toBeTruthy();
   });
 
   it('Debe mostrar el boton "Agotado" y deshabilitarlo si el stock es 0', () => {
-    const outOfStockProduct = { ...mockProduct, stock: 0 };
-    renderProduct(outOfStockProduct);
+    renderProduct({ ...mockProduct, stock: 0 });
     const button = screen.getByRole('button', { name: /Agotado/i });
-    expect(button).toBeTruthy();
     expect(button.disabled).toBe(true);
   });
 
-  it('Debe mostrar el boton de anadir al carrito si hay stock', () => {
+  it('Debe mostrar el boton "Añadir al carrito" habilitado si hay stock', () => {
     renderProduct();
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.some((b) => !b.disabled)).toBe(true);
+    const button = screen.getByRole('button', { name: /Añadir/i });
+    expect(button.disabled).toBe(false);
   });
 
   it('Debe anadir el producto al carrito al hacer clic', () => {
     renderProduct();
-    const button = screen.getAllByRole('button').find((b) => !b.disabled);
-    fireEvent.click(button);
-
+    fireEvent.click(screen.getByRole('button', { name: /Añadir/i }));
     expect(screen.getByTestId('cart-qty').textContent).toBe('1');
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -44,33 +44,32 @@ const AdminPage = () => {
   const nav = [
     ['resumen', 'Resumen'],
     ['productos', 'Productos'],
-    ['categorias', 'Categorías'],
-    ['ordenes', 'Órdenes'],
+    ['categorias', 'CategorÃƒÆ’Ã‚Â­as'],
+    ['ordenes', 'ÃƒÆ’Ã¢â‚¬Å“rdenes'],
     ['reportes', 'Reportes'],
   ];
 
-  const cargarDatos = useCallback(async () => {
-    setLoading(true);
-    setFormError('');
-    try {
-      const [prods, cats, ords] = await Promise.all([
-        api.getProductos(),
-        api.getCategorias(),
-        api.todasLasOrdenes(),
-      ]);
-      setItems(prods);
-      setCategories(cats);
-      setOrders(ords);
-    } catch (err) {
-      setFormError(err.message || 'Error al cargar los datos administrativos');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    cargarDatos();
-  }, [cargarDatos]);
+    let active = true;
+    Promise.all([
+      api.getProductos(),
+      api.getCategorias(),
+      api.todasLasOrdenes(),
+    ])
+      .then(([prods, cats, ords]) => {
+        if (!active) return;
+        setItems(prods);
+        setCategories(cats);
+        setOrders(ords);
+      })
+      .catch((err) => {
+        if (active) setFormError(err.message || 'Error al cargar los datos administrativos');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const handleImageChange = async (event) => {
     const file = event.currentTarget.files?.[0];
@@ -81,7 +80,7 @@ const AdminPage = () => {
     }
     if (!file.type.startsWith('image/')) {
       setImagePreview('');
-      setFormError('Selecciona un archivo de imagen válido.');
+      setFormError('Selecciona un archivo de imagen vÃƒÆ’Ã‚Â¡lido.');
       event.currentTarget.value = '';
       return;
     }
@@ -111,7 +110,7 @@ const AdminPage = () => {
 
     if (imageFile && imageFile.size > 0) {
       if (!imageFile.type.startsWith('image/') || imageFile.size > 1024 * 1024) {
-        setFormError('La imagen debe ser válida y pesar 1 MB o menos.');
+        setFormError('La imagen debe ser vÃƒÆ’Ã‚Â¡lida y pesar 1 MB o menos.');
         setSubmitting(false);
         return;
       }
@@ -146,7 +145,7 @@ const AdminPage = () => {
       setImagePreview('');
       setNotice(`Producto "${creado.nombre}" creado correctamente.`);
     } catch (err) {
-      const detalle = err.errors ? Object.values(err.errors).join(' · ') : '';
+      const detalle = err.errors ? Object.values(err.errors).join(' Ãƒâ€šÃ‚Â· ') : '';
       setFormError(detalle ? `${err.message}: ${detalle}` : (err.message || 'No se pudo crear el producto'));
     } finally {
       setSubmitting(false);
@@ -156,7 +155,7 @@ const AdminPage = () => {
   const handleUpdateProductImage = async (product, file) => {
     if (!file) return;
     if (!file.type.startsWith('image/') || file.size > 1024 * 1024) {
-      setFormError('La imagen debe ser válida y pesar 1 MB o menos.');
+      setFormError('La imagen debe ser vÃƒÆ’Ã‚Â¡lida y pesar 1 MB o menos.');
       return;
     }
 
@@ -191,7 +190,7 @@ const AdminPage = () => {
       setItems((prev) => prev.filter((item) => item.id !== product.id));
       setNotice(`Producto "${product.nombre}" eliminado.`);
     } catch (err) {
-      setFormError(err.message || 'No se pudo eliminar el producto (puede tener órdenes asociadas).');
+      setFormError(err.message || 'No se pudo eliminar el producto (puede tener ÃƒÆ’Ã‚Â³rdenes asociadas).');
     }
   };
 
@@ -205,9 +204,9 @@ const AdminPage = () => {
       const creada = await api.crearCategoria(nombre);
       setCategories((prev) => [...prev, creada]);
       setCategoryName('');
-      setNotice(`Categoría "${creada.nombre}" agregada.`);
+      setNotice(`CategorÃƒÆ’Ã‚Â­a "${creada.nombre}" agregada.`);
     } catch (err) {
-      setFormError(err.message || 'No se pudo crear la categoría.');
+      setFormError(err.message || 'No se pudo crear la categorÃƒÆ’Ã‚Â­a.');
     }
   };
 
@@ -219,12 +218,12 @@ const AdminPage = () => {
       setOrders((prev) => prev.map((o) => (o.id === orderId ? actualizada : o)));
       setNotice(`Orden #${orderId} actualizada a ${nuevoEstado}.`);
       if (nuevoEstado === 'CANCELADA') {
-        // Recargar productos porque el backend repone el stock automáticamente al cancelar
+        // Recargar productos porque el backend repone el stock automÃƒÆ’Ã‚Â¡ticamente al cancelar
         const prods = await api.getProductos();
         setItems(prods);
       }
     } catch (err) {
-      setFormError(err.message || 'Transición de estado no permitida.');
+      setFormError(err.message || 'TransiciÃƒÆ’Ã‚Â³n de estado no permitida.');
     }
   };
 
@@ -234,19 +233,19 @@ const AdminPage = () => {
     <main className="container py-5">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-          <p className="eyebrow">Área administrativa</p>
-          <h1 className="mb-0">Panel de administración</h1>
+          <p className="eyebrow">ÃƒÆ’Ã‚Ârea administrativa</p>
+          <h1 className="mb-0">Panel de administraciÃƒÆ’Ã‚Â³n</h1>
         </div>
         <Link className="btn btn-outline-dark" to="/">Volver a la tienda</Link>
       </div>
 
       {!isAdmin && (
         <div className="alert alert-info">
-          Modo lectura (Vendedor): puedes consultar catálogo, órdenes y reportes. Solo un Administrador puede modificar datos.
+          Modo lectura (Vendedor): puedes consultar catÃƒÆ’Ã‚Â¡logo, ÃƒÆ’Ã‚Â³rdenes y reportes. Solo un Administrador puede modificar datos.
         </div>
       )}
 
-      <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Secciones de administración">
+      <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Secciones de administraciÃƒÆ’Ã‚Â³n">
         {nav.map(([path, label]) => (
           <Link
             key={path}
@@ -269,8 +268,8 @@ const AdminPage = () => {
             <div className="row g-3">
               {[
                 ['Productos', items.length, '/admin/productos'],
-                ['Categorías', categories.length, '/admin/categorias'],
-                ['Órdenes totales', orders.length, '/admin/ordenes'],
+                ['CategorÃƒÆ’Ã‚Â­as', categories.length, '/admin/categorias'],
+                ['ÃƒÆ’Ã¢â‚¬Å“rdenes totales', orders.length, '/admin/ordenes'],
                 ['Ingresos activos', formatPrice(ventasActivas.reduce((s, o) => s + Number(o.total || 0), 0)), '/admin/reportes'],
               ].map(([label, count, href]) => (
                 <div className="col-sm-6 col-lg-3" key={label}>
@@ -290,14 +289,14 @@ const AdminPage = () => {
                   <h2 className="h4 mb-3">Agregar producto</h2>
                   <form className="row g-2 mb-4" onSubmit={handleAddProduct}>
                     <div className="col-md-2">
-                      <input className="form-control" name="codigo" minLength={3} placeholder="Código (ej: JUE-01)" required />
+                      <input className="form-control" name="codigo" minLength={3} placeholder="CÃƒÆ’Ã‚Â³digo (ej: JUE-01)" required />
                     </div>
                     <div className="col-md-4">
                       <input className="form-control" name="name" maxLength={100} placeholder="Nombre" required />
                     </div>
                     <div className="col-md-3">
                       <select className="form-select" name="categoryId" required>
-                        <option value="">Categoría...</option>
+                        <option value="">CategorÃƒÆ’Ã‚Â­a...</option>
                         {categories.map((cat) => (
                           <option key={cat.id} value={cat.id}>{cat.nombre}</option>
                         ))}
@@ -313,16 +312,16 @@ const AdminPage = () => {
                       <input className="form-control" name="stock" type="number" min="0" placeholder="Stock" required />
                     </div>
                     <div className="col-md-2">
-                      <input className="form-control" name="stockCritico" type="number" min="0" placeholder="Stock crítico" />
+                      <input className="form-control" name="stockCritico" type="number" min="0" placeholder="Stock crÃƒÆ’Ã‚Â­tico" />
                     </div>
                     <div className="col-md-5">
-                      <input className="form-control" name="descripcion" maxLength={500} placeholder="Descripción breve" />
+                      <input className="form-control" name="descripcion" maxLength={500} placeholder="DescripciÃƒÆ’Ã‚Â³n breve" />
                     </div>
                     <div className="col-md-5">
                       <input className="form-control" name="imagenUrl" placeholder="URL de imagen (o sube archivo abajo)" />
                     </div>
                     <div className="col-md-5">
-                      <label className="form-label small mb-1" htmlFor="product-image">Imagen local (máx. 1 MB)</label>
+                      <label className="form-label small mb-1" htmlFor="product-image">Imagen local (mÃƒÆ’Ã‚Â¡x. 1 MB)</label>
                       <input id="product-image" className="form-control" name="image" type="file" accept="image/*" onChange={handleImageChange} />
                     </div>
                     <div className="col-md-2 d-flex align-items-end">
@@ -344,9 +343,9 @@ const AdminPage = () => {
                   <thead>
                     <tr>
                       <th>Imagen</th>
-                      <th>Código</th>
+                      <th>CÃƒÆ’Ã‚Â³digo</th>
                       <th>Producto</th>
-                      <th>Categoría</th>
+                      <th>CategorÃƒÆ’Ã‚Â­a</th>
                       <th>Precio</th>
                       <th>Stock</th>
                       {isAdmin && <th>Acciones</th>}
@@ -415,14 +414,14 @@ const AdminPage = () => {
 
           {section === 'categorias' && (
             <section className="summary-box">
-              <h2 className="h4 mb-3">Categorías del catálogo</h2>
+              <h2 className="h4 mb-3">CategorÃƒÆ’Ã‚Â­as del catÃƒÆ’Ã‚Â¡logo</h2>
               {isAdmin && (
                 <form className="d-flex gap-2 mb-3" onSubmit={handleAddCategory}>
                   <input
                     className="form-control"
                     value={categoryName}
                     onChange={(e) => setCategoryName(e.target.value)}
-                    placeholder="Nueva categoría"
+                    placeholder="Nueva categorÃƒÆ’Ã‚Â­a"
                     required
                   />
                   <button className="btn btn-primary" type="submit">Agregar</button>
@@ -441,7 +440,7 @@ const AdminPage = () => {
 
           {section === 'ordenes' && (
             <section className="summary-box">
-              <h2 className="h4 mb-3">Órdenes registradas</h2>
+              <h2 className="h4 mb-3">ÃƒÆ’Ã¢â‚¬Å“rdenes registradas</h2>
               {orders.length ? (
                 <div className="table-responsive">
                   <table className="table align-middle">
@@ -450,7 +449,7 @@ const AdminPage = () => {
                         <th>#</th>
                         <th>Cliente</th>
                         <th>Fecha</th>
-                        <th>Dirección</th>
+                        <th>DirecciÃƒÆ’Ã‚Â³n</th>
                         <th>Total</th>
                         <th>Estado</th>
                       </tr>
@@ -490,7 +489,7 @@ const AdminPage = () => {
                   </table>
                 </div>
               ) : (
-                <p className="text-muted mb-0">Aún no hay órdenes registradas en el sistema.</p>
+                <p className="text-muted mb-0">AÃƒÆ’Ã‚Âºn no hay ÃƒÆ’Ã‚Â³rdenes registradas en el sistema.</p>
               )}
             </section>
           )}
@@ -500,7 +499,7 @@ const AdminPage = () => {
               <h2 className="h4 mb-3">Reporte de inventario y ventas</h2>
               <p>Productos registrados: <strong>{items.length}</strong></p>
               <p>Unidades disponibles: <strong>{items.reduce((sum, item) => sum + Number(item.stock || 0), 0)}</strong></p>
-              <p>Órdenes activas (no canceladas): <strong>{ventasActivas.length}</strong></p>
+              <p>ÃƒÆ’Ã¢â‚¬Å“rdenes activas (no canceladas): <strong>{ventasActivas.length}</strong></p>
               <p className="mb-0">
                 Ventas acumuladas: <strong>{formatPrice(ventasActivas.reduce((sum, o) => sum + Number(o.total || 0), 0))}</strong>
               </p>
@@ -509,7 +508,7 @@ const AdminPage = () => {
 
           {!nav.some(([path]) => path === section) && (
             <section className="summary-box">
-              <h2>Sección no encontrada</h2>
+              <h2>SecciÃƒÆ’Ã‚Â³n no encontrada</h2>
               <Link to="/admin">Volver al resumen</Link>
             </section>
           )}

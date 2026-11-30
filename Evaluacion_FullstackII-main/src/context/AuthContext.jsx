@@ -8,11 +8,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(() => Boolean(tokenStore.get()));
 
   useEffect(() => {
-    const token = tokenStore.get();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
+    if (!tokenStore.get()) return;
     api.me()
       .then(setUser)
       .catch((e) => {

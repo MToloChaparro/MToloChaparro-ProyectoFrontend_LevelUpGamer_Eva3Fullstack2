@@ -6,18 +6,45 @@ import ProductPage from '../pages/ProductPage';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { api, tokenStore } from '../services/api';
+import { pickFiles } from './helpers';
 
 const setAdminMocks = () => {
   tokenStore.set('jwt-admin', 'refresh-admin');
   spyOn(api, 'me').and.resolveTo({ id: 1, nombre: 'Admin', correo: 'admin@duoc.cl', rol: 'ADMINISTRADOR' });
 };
 
-const setInputFiles = (el, files) => {
-  Object.defineProperty(el, 'files', { value: files, configurable: true });
-  fireEvent.change(el, { target: { files } });
-};
+const renderAdmin = (path) => render(
+  <MemoryRouter initialEntries={[path]}>
+    <AuthProvider>
+      <CartProvider>
+        <Routes>
+          <Route path={path} element={<AdminPage />} />
+        </Routes>
+      </CartProvider>
+    </AuthProvider>
+  </MemoryRouter>
+);
 
-function pickFiles(el, files) { if (!el) throw new Error("Input file no encontrado"); const dt = new DataTransfer(); for (const f of files) dt.items.add(f); el.files = dt.files; fireEvent.change(el, { target: { files: dt.files }, currentTarget: { files: dt.files } }); }
+const renderProduct = (path) => render(
+  <MemoryRouter initialEntries={[path]}>
+    <AuthProvider>
+      <CartProvider>
+        <Routes>
+          <Route path="/productos/:productId" element={<ProductPage />} />
+        </Routes>
+      </CartProvider>
+    </AuthProvider>
+  </MemoryRouter>
+);
+
+const llenarFormularioProducto = async (codigo, nombre) => {
+  await screen.findByPlaceholderText('Nombre');
+  fireEvent.change(document.querySelector('input[name="codigo"]'), { target: { value: codigo } });
+  fireEvent.change(screen.getByPlaceholderText('Nombre'), { target: { value: nombre } });
+  fireEvent.change(screen.getByPlaceholderText(/Precio normal/i), { target: { value: '2500' } });
+  fireEvent.change(screen.getByPlaceholderText('Stock'), { target: { value: '4' } });
+  fireEvent.change(document.querySelector('select[name="categoryId"]'), { target: { value: '1' } });
+};
 
 describe('Paginas integradas de la tienda', () => {
   beforeEach(() => {
@@ -30,19 +57,17 @@ describe('Paginas integradas de la tienda', () => {
       descripcion: 'Aventura epica', precio: 59990, precioOferta: null, stock: 5, imagenUrl: '',
     });
 
-    render(
-      <MemoryRouter initialEntries={['/productos/1']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/productos/:productId" element={<ProductPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderProduct('/productos/1');
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'The Legend of Zelda' })).toBeTruthy());
+  });
+
+  it('informa cuando el producto solicitado no existe', async () => {
+    spyOn(api, 'getProducto').and.rejectWith(new Error('Producto no encontrado'));
+
+    renderProduct('/productos/no-existe');
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: /Producto no encontrado/i })).toBeTruthy());
   });
 
   it('agrega productos desde el panel admin via api.crearProducto', async () => {
@@ -55,24 +80,8 @@ describe('Paginas integradas de la tienda', () => {
       precio: 2500, precioOferta: null, stock: 4, imagenUrl: null,
     });
 
-    render(
-      <MemoryRouter initialEntries={['/admin/productos']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/admin/productos" element={<AdminPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => expect(screen.getByPlaceholderText('Nombre')).toBeTruthy());
-    fireEvent.change(document.querySelector('input[name="codigo"]'), { target: { value: 'JUE-99' } });
-    fireEvent.change(screen.getByPlaceholderText('Nombre'), { target: { value: 'Juego Admin' } });
-    fireEvent.change(screen.getByPlaceholderText(/Precio normal/i), { target: { value: '2500' } });
-    fireEvent.change(screen.getByPlaceholderText('Stock'), { target: { value: '4' } });
-    fireEvent.change(document.querySelector('select[name="categoryId"]'), { target: { value: '1' } });
+    renderAdmin('/admin/productos');
+    await llenarFormularioProducto('JUE-99', 'Juego Admin');
     fireEvent.click(screen.getByRole('button', { name: /Agregar producto/i }));
 
     await waitFor(() => {
@@ -91,59 +100,42 @@ describe('Paginas integradas de la tienda', () => {
       precio: 2500, precioOferta: null, stock: 4, imagenUrl: 'data:image/png;base64,iVBORw0KGgo=',
     });
 
-    render(
-      <MemoryRouter initialEntries={['/admin/productos']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/admin/productos" element={<AdminPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderAdmin('/admin/productos');
+    await llenarFormularioProducto('JUE-100', 'Juego con portada');
 
-    await waitFor(() => expect(screen.getByPlaceholderText('Nombre')).toBeTruthy());
-    fireEvent.change(document.querySelector('input[name="codigo"]'), { target: { value: 'JUE-100' } });
-    fireEvent.change(screen.getByPlaceholderText('Nombre'), { target: { value: 'Juego con portada' } });
-    fireEvent.change(screen.getByPlaceholderText(/Precio normal/i), { target: { value: '2500' } });
-    fireEvent.change(screen.getByPlaceholderText('Stock'), { target: { value: '4' } });
-    fireEvent.change(document.querySelector('select[name="categoryId"]'), { target: { value: '1' } });
     const image = new File(['image data'], 'portada.png', { type: 'image/png' });
-    pickFiles(document.getElementById('product-image'), [image]);
+    pickFiles(await screen.findByLabelText(/Imagen local/i), [image]);
+    await waitFor(() => {
+      if (!screen.queryByAltText(/vista previa/i)) throw new Error('Esperando vista previa');
+    }, { timeout: 2000 });
     fireEvent.click(screen.getByRole('button', { name: /Agregar producto/i }));
 
     await waitFor(() => {
-      expect(api.crearProducto).toHaveBeenCalled();
+      if (!api.crearProducto.calls.count()) throw new Error('Esperando crearProducto');
       expect(screen.getByText('Juego con portada')).toBeTruthy();
-    });
+    }, { timeout: 2000 });
   });
 
   it('permite reemplazar la imagen de un producto que ya existe', async () => {
     setAdminMocks();
-    const existing = { id: 1, codigo: 'ZEL-01', nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' }, precio: 59990, precioOferta: null, stock: 4, imagenUrl: '' };
+    const existing = {
+      id: 1, codigo: 'ZEL-01', nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' },
+      precio: 59990, precioOferta: null, stock: 4, imagenUrl: '',
+    };
     spyOn(api, 'getProductos').and.resolveTo([existing]);
     spyOn(api, 'getCategorias').and.resolveTo([{ id: 1, nombre: 'Aventura' }]);
     spyOn(api, 'todasLasOrdenes').and.resolveTo([]);
     spyOn(api, 'actualizarProducto').and.resolveTo({ ...existing, imagenUrl: 'data:image/png;base64,iVBORw0KGgo=' });
 
-    render(
-      <MemoryRouter initialEntries={['/admin/productos']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/admin/productos" element={<AdminPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderAdmin('/admin/productos');
 
-    await waitFor(() => expect(screen.getByText('The Legend of Zelda')).toBeTruthy());
+    await screen.findByText('The Legend of Zelda');
     const image = new File(['img'], 'portada.png', { type: 'image/png' });
-    pickFiles(screen.getByLabelText('Cambiar imagen de The Legend of Zelda'), [image]);
+    pickFiles(await screen.findByLabelText('Cambiar imagen de The Legend of Zelda'), [image]);
 
-    await waitFor(() => expect(api.actualizarProducto).toHaveBeenCalled());
+    await waitFor(() => {
+      if (!api.actualizarProducto.calls.count()) throw new Error('Esperando actualizarProducto');
+    }, { timeout: 2000 });
   });
 
   it('muestra un error cuando el archivo de imagen supera el limite permitido', async () => {
@@ -152,22 +144,11 @@ describe('Paginas integradas de la tienda', () => {
     spyOn(api, 'getCategorias').and.resolveTo([]);
     spyOn(api, 'todasLasOrdenes').and.resolveTo([]);
 
-    render(
-      <MemoryRouter initialEntries={['/admin/productos']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/admin/productos" element={<AdminPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderAdmin('/admin/productos');
 
-    await waitFor(() => expect(document.getElementById('product-image')).toBeTruthy());
+    const input = await screen.findByLabelText(/Imagen local/i);
     const oversizedImage = new File([new Uint8Array(1024 * 1024 + 1)], 'grande.png', { type: 'image/png' });
-    await waitFor(() => expect(document.getElementById('product-image')).toBeTruthy());
-    pickFiles(document.getElementById('product-image'), [oversizedImage]);
+    await pickFiles(input, [oversizedImage]);
 
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('1 MB'));
   });
@@ -179,44 +160,15 @@ describe('Paginas integradas de la tienda', () => {
     spyOn(api, 'todasLasOrdenes').and.resolveTo([]);
     spyOn(api, 'crearCategoria').and.resolveTo({ id: 5, nombre: 'Ritmo' });
 
-    render(
-      <MemoryRouter initialEntries={['/admin/categorias']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/admin/categorias" element={<AdminPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
+    renderAdmin('/admin/categorias');
 
-    await waitFor(() => expect(screen.getByPlaceholderText(/Nueva categor/i)).toBeTruthy());
-    fireEvent.change(screen.getByPlaceholderText(/Nueva categor/i), { target: { value: 'Ritmo' } });
+    fireEvent.change(await screen.findByPlaceholderText(/Nueva categor/i), { target: { value: 'Ritmo' } });
     fireEvent.click(screen.getByRole('button', { name: /^Agregar$/i }));
 
     await waitFor(() => {
       expect(api.crearCategoria).toHaveBeenCalledWith('Ritmo');
       expect(screen.getByText('Ritmo')).toBeTruthy();
     });
-  });
-
-  it('informa cuando el producto solicitado no existe', async () => {
-    spyOn(api, 'getProducto').and.rejectWith(new Error('Producto no encontrado'));
-
-    render(
-      <MemoryRouter initialEntries={['/productos/no-existe']}>
-        <AuthProvider>
-          <CartProvider>
-            <Routes>
-              <Route path="/productos/:productId" element={<ProductPage />} />
-            </Routes>
-          </CartProvider>
-        </AuthProvider>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: /Producto no encontrado/i })).toBeTruthy());
   });
 
   it('registra una compra via api.crearOrden y vacia el carrito', async () => {
