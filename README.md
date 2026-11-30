@@ -62,6 +62,13 @@ npm install
 npm run dev
 ```
 
+### Roles de Usuario:
+
+| Rol | Correo | Contraseña | Acceso / Permisos |
+| :--- | :--- | :--- | :--- |
+| **ADMINISTRADOR** *(precargada)* | `admin@duoc.cl` | `Adm1n#2026` | Acceso total (gestión de productos, categorías, usuarios y cambio de estados de órdenes). |
+| **VENDEDOR** *(precargada)* | `vendedor@duoc.cl` | `Vend#2026!` | Acceso restringido al panel administrativo (visualización de productos y órdenes). |
+| **CLIENTE** *(registro libre)* | Correo válido (`@duoc.cl`, `@profesor.duoc.cl`, `@gmail.com`) | Definida al registrarse (4 a 10 caracteres) | Tienda, carrito de compras, checkout e historial de compras propio. |
 
 
 ### 📁 - Estructura del Proyecto
