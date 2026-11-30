@@ -19,7 +19,6 @@ Aplicación web frontend desarrollada con **React**, **Vite** y **Bootstrap 5** 
 **Level-Up Games** busca ofrecer una experiencia ágil, moderna y coherente tanto para compradores como para la operación diaria del negocio:
 
 - **Catálogo organizado y búsqueda rápida:** Navegación por macro-categorías y subcategorías por plataforma o marca, vista dedicada de ofertas y tarjetas de producto con disponibilidad y estado de stock.
-- **Identidad visual neón y responsiva:** Diseño oscuro con variables CSS y paleta neón (`#0f0f1e`, `#ff007f`, `#00f0ff`, `#ffe600`, `#40ff8c`) sobre una base responsiva con Bootstrap 5.
 - **Flujo de compra completo:** Carrito persistente, selección de región y comuna de Chile en el checkout, comprobante de compra e historial de órdenes en el perfil del usuario.
 - **Operación por roles en el frontend:** Acceso protegido a rutas y vistas administrativas donde el **Administrador** gestiona productos (incluyendo carga de imágenes), categorías y estados de órdenes, mientras el **Vendedor** opera en modo consulta/seguimiento según los permisos del backend.
 
@@ -61,3 +60,44 @@ Entra a la carpeta del proyecto frontend (`Evaluacion_FullstackII-main/Evaluacio
 cd "C:\Users\Pc\Downloads\Evaluacion_FullstackII-main\Evaluacion_FullstackII-main"
 npm install
 npm run dev
+```
+
+
+
+### 📁 - Estructura del Proyecto
+```
+Evaluacion_FullstackII-main/
+├── public/                        # Archivos estáticos públicos
+├── src/
+│   ├── assets/                    # Recursos gráficos
+│   ├── components/
+│   │   ├── Navbar.jsx             # Navegación responsiva, buscador y menú según rol
+│   │   ├── ProductCard.jsx        # Tarjeta de producto con oferta y stock
+│   │   └── ProtectedRoute.jsx     # Protección de rutas por sesión y rol
+│   ├── context/
+│   │   ├── AuthContext.jsx        # Estado de sesión JWT y roles
+│   │   └── CartContext.jsx        # Estado y persistencia del carrito de compras
+│   ├── data/                      # Regiones/comunas de Chile y contenido de blog
+│   ├── pages/
+│   │   ├── AdminPage.jsx          # Panel administrativo (Administrador / Vendedor)
+│   │   ├── BlogArticlePage.jsx    # Detalle de artículo del blog
+│   │   ├── CartPage.jsx           # Vista del carrito de compras
+│   │   ├── CheckoutPage.jsx       # Dirección de despacho y confirmación de compra
+│   │   ├── Home.jsx               # Portada, catálogo, ofertas y filtros
+│   │   ├── InfoPage.jsx           # Nosotros, Blog y Contacto
+│   │   ├── LoginPage.jsx          # Inicio de sesión
+│   │   ├── ProductPage.jsx        # Detalle de producto
+│   │   ├── ProfilePage.jsx        # Perfil e historial de órdenes
+│   │   ├── PurchaseResultPage.jsx # Resultado de compra
+│   │   └── RegisterPage.jsx       # Registro de usuarios
+│   ├── services/
+│   │   └── api.js                 # Cliente REST hacia el backend
+│   ├── test/                      # Pruebas Jasmine + Karma (*.test.jsx / helpers.js)
+│   ├── App.jsx                    # Definición de rutas
+│   ├── App.css                    # Estilos de componentes/vistas
+│   ├── index.css                  # Variables de paleta neón y estilos globales
+│   └── main.jsx                   # Punto de entrada de React y Bootstrap
+├── .env                           # Configuración VITE_API_URL
+├── package.json                   # Dependencias y scripts npm
+└── README.md                      # Documentación del proyecto
+```
