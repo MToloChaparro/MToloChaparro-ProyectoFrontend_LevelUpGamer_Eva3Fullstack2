@@ -1,31 +1,63 @@
-# Tienda Gamer (LevelUp Gamer) — Frontend Web (React + Vite)
+# 🎮 Level-Up Games — Frontend Web
 
-Aplicación web frontend desarrollada con **React**, **Vite** y **Bootstrap 5** para la tienda online de videojuegos, consolas y coleccionables **Tienda Gamer**, integrada mediante API REST con el backend en Spring Boot. Proyecto correspondiente a la **Evaluación Final Transversal (DSY1104)** — Duoc UC.
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat&logo=vite&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=flat&logo=bootstrap&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT%20Bearer-000000?style=flat&logo=jsonwebtokens&logoColor=white)
+![Testing](https://img.shields.io/badge/Testing-Jasmine%20%2B%20Karma-8A4182?style=flat)
+
+Aplicación web frontend desarrollada con **React**, **Vite** y **Bootstrap 5** para **Level-Up Games** (anteriormente *Tienda Gamer*), tienda online chilena de videojuegos, consolas, accesorios y coleccionables. Se conecta mediante API REST (`/api/v1`) con el backend en **Spring Boot + MySQL**, incorporando autenticación con **JWT**, control de vistas y acciones según rol (`Administrador`, `Vendedor`, cliente), catálogo jerárquico con filtro por macro/subcategoría y ofertas, carrito de compras y panel administrativo.
+
+- **Estudiante:** Matías Toloza Chaparro
+- **Asignatura:** Desarrollo Fullstack II (`DSY1104`) — Ingeniería en Informática
+- **Institución:** Duoc UC — Sede Maipú
+
+---
+
+## Contexto de Negocio
+
+**Level-Up Games** busca ofrecer una experiencia ágil, moderna y coherente tanto para compradores como para la operación diaria del negocio:
+
+- **Catálogo organizado y búsqueda rápida:** Navegación por macro-categorías y subcategorías por plataforma o marca, vista dedicada de ofertas y tarjetas de producto con disponibilidad y estado de stock.
+- **Identidad visual neón y responsiva:** Diseño oscuro con variables CSS y paleta neón (`#0f0f1e`, `#ff007f`, `#00f0ff`, `#ffe600`, `#40ff8c`) sobre una base responsiva con Bootstrap 5.
+- **Flujo de compra completo:** Carrito persistente, selección de región y comuna de Chile en el checkout, comprobante de compra e historial de órdenes en el perfil del usuario.
+- **Operación por roles en el frontend:** Acceso protegido a rutas y vistas administrativas donde el **Administrador** gestiona productos (incluyendo carga de imágenes), categorías y estados de órdenes, mientras el **Vendedor** opera en modo consulta/seguimiento según los permisos del backend.
 
 ---
 
 ## Tecnologías Utilizadas
 
-* **React 18+** (Hooks, Context API, React Router DOM)
-* **Vite** (Entorno de desarrollo y empaquetado)
-* **Bootstrap 5 & Bootstrap Icons** (Diseño responsivo y componentes interactivos)
-* **Fetch API** (`src/services/api.js`) con autenticación JWT (`Bearer Token`) y renovación automática de sesión (`refreshToken`)
-* **Jasmine + Karma** (Pruebas unitarias de componentes y flujos)
+- **React** + **React Router DOM** (`AuthContext`, `CartContext`, rutas protegidas y páginas modulares)
+- **Vite** (servidor de desarrollo y empaquetado de producción)
+- **Bootstrap 5** + **Bootstrap Icons** + **CSS Custom Properties** (paleta neón y estilos globales en `src/index.css` / `src/App.css`)
+- **Cliente HTTP (`src/services/api.js`)** integrado con endpoints `/api/v1` y manejo de token JWT
+- **Jasmine + Karma + Testing Library** (`src/test/*`) para pruebas unitarias y de integración de componentes/páginas
 
 ---
 
 ## Requisitos Previos
 
-1. **Node.js 18+** y **npm** instalados.
-2. **Backend Spring Boot** ejecutándose en `http://localhost:8080` (conectado a MySQL `tienda_gamer`).
+1. **Node.js** (versión LTS recomendada) y **npm** instalados.
+2. **Backend en ejecución** (Spring Boot + MySQL, por ejemplo en `http://localhost:8080`) para pruebas de integración reales; las pruebas unitarias del frontend pueden ejecutarse con mocks/helpers sin depender de la base de datos.
 
 ---
 
-## Instalación y Ejecución
+## Configuración y Ejecución
 
-### 1. Instalar Dependencias
+### 1. Variables de Entorno
 
-Abre una terminal en la carpeta raíz del proyecto frontend (donde se encuentra `package.json`) y ejecuta:
+Configura la URL base de la API en tu archivo `.env` (o mediante variable de entorno al iniciar Vite):
 
-```bash
+| Variable | Descripción | Ejemplo / Valor habitual |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | URL base del backend REST | `http://localhost:8080/api/v1` |
+
+### 2. Instalar Dependencias y Levantar el Servidor de Desarrollo
+
+Entra a la carpeta del proyecto frontend (`Evaluacion_FullstackII-main/Evaluacion_FullstackII-main`) y ejecuta:
+
+**En PowerShell (Windows):**
+```powershell
+cd "C:\Users\Pc\Downloads\Evaluacion_FullstackII-main\Evaluacion_FullstackII-main"
 npm install
+npm run dev
