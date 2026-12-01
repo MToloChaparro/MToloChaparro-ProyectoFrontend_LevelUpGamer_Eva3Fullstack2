@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:8080/api/v1';
+const BASE_URL = import.meta.env?.VITE_API_URL ?? 'http://localhost:8081/api/v1';
 
 const TOKEN_KEY = 'access-token';
 const REFRESH_KEY = 'refresh-token';
@@ -44,16 +44,20 @@ const refreshAccessToken = async () => {
   refreshing ??= send('/auth/refresh', { method: 'POST', body: { refreshToken: refresh } })
     .then(async (res) => {
       if (!res.ok) {
-        tokenStore.clear();
-        return false;
+        if (res.status < 500) {
+          tokenStore.clear();
+          return false;
+        }
+        const data = await res.json().catch(() => null);
+        throw new ApiError(
+          res.status,
+          data?.message ?? res.statusText ?? 'Error de red',
+          data?.errors ?? null,
+        );
       }
       const data = await res.json();
       tokenStore.set(data.accessToken, data.refreshToken);
       return true;
-    })
-    .catch(() => {
-      tokenStore.clear();
-      return false;
     })
     .finally(() => {
       refreshing = null;

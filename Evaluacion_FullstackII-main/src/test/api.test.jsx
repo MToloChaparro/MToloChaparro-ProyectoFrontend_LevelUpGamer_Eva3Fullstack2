@@ -118,6 +118,40 @@ describe('services/api', () => {
       expect(tokenStore.getRefresh()).toBeNull();
     });
 
+    it('conserva los tokens si el refresh falla por un error de red', async () => {
+      tokenStore.set('viejo', 'refresh-ok');
+      const networkError = new TypeError('Backend no disponible');
+      spyOn(window, 'fetch').and.returnValues(
+        Promise.resolve(json({ message: 'No autenticado' }, 401)),
+        Promise.reject(networkError),
+      );
+
+      try {
+        await api.getProductos();
+        fail('Debio propagar el error de red');
+      } catch (error) {
+        expect(error).toBe(networkError);
+      }
+
+      expect(tokenStore.get()).toBe('viejo');
+      expect(tokenStore.getRefresh()).toBe('refresh-ok');
+    });
+
+    it('conserva los tokens si el endpoint de refresh devuelve un error 5xx', async () => {
+      tokenStore.set('viejo', 'refresh-ok');
+      mockFetch(
+        json({ message: 'Servicio temporalmente no disponible' }, 401),
+        json({ message: 'Servicio temporalmente no disponible' }, 503),
+      );
+
+      await expectAsync(api.getProductos()).toBeRejectedWithError(
+        ApiError,
+        'Servicio temporalmente no disponible',
+      );
+      expect(tokenStore.get()).toBe('viejo');
+      expect(tokenStore.getRefresh()).toBe('refresh-ok');
+    });
+
     it('no intenta renovar cuando el 401 viene de /auth/', async () => {
       tokenStore.set('viejo', 'refresh');
       const fetchSpy = mockFetch(json({ message: 'Credenciales invalidas' }, 401));

@@ -3,11 +3,13 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { api, ApiError, tokenStore } from '../services/api';
 
 const Probe = () => {
-  const { user, loading, login, logout, hasRole } = useAuth();
+  const { user, loading, sessionError, retrySession, login, logout, hasRole } = useAuth();
   return (
     <div>
       <p data-testid="estado">{loading ? 'cargando' : (user ? user.nombre : 'anonimo')}</p>
       <p data-testid="admin">{hasRole('ADMINISTRADOR') ? 'si' : 'no'}</p>
+      {sessionError && <p role="alert">{sessionError}</p>}
+      <button type="button" onClick={retrySession}>reintentar sesion</button>
       <button type="button" onClick={() => login('ana@duoc.cl', 'clave12')}>entrar</button>
       <button type="button" onClick={logout}>salir</button>
     </div>
@@ -55,12 +57,28 @@ describe('AuthContext', () => {
     expect(tokenStore.getRefresh()).toBeNull();
   });
 
-  it('un error 500 NO cierra la sesion ni borra el token', async () => {
+  it('un error de servidor informa el problema y conserva el token para reintentar', async () => {
     tokenStore.set('tok', 'ref');
     spyOn(api, 'me').and.rejectWith(new ApiError(500, 'Error interno'));
     renderProbe();
     await esperarEstado('anonimo');
+    expect(screen.getByRole('alert').textContent).toContain('No se pudo validar la sesión');
     expect(tokenStore.get()).toBe('tok');
+  });
+
+  it('permite reintentar la restauracion de sesion tras un error temporal', async () => {
+    tokenStore.set('tok', 'ref');
+    spyOn(api, 'me').and.returnValues(
+      Promise.reject(new Error('Backend no disponible')),
+      Promise.resolve({ id: 1, nombre: 'Ana', rol: 'CLIENTE' }),
+    );
+    renderProbe();
+
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'reintentar sesion' }));
+    await esperarEstado('Ana');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(api.me).toHaveBeenCalledTimes(2);
   });
 
   it('login guarda los tokens y el usuario', async () => {

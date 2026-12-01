@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider } from '../context/AuthContext';
@@ -40,6 +40,21 @@ describe('ProtectedRoute', () => {
     spyOn(api, 'me').and.returnValue(new Promise(() => {}));
     renderRoute(['ADMINISTRADOR']);
     expect(screen.getByRole('status').textContent).toContain('Cargando sesi');
+  });
+
+  it('muestra un error recuperable y permite reintentar si falla la validacion de sesion', async () => {
+    tokenStore.set('jwt-test', 'refresh-test');
+    spyOn(api, 'me').and.returnValues(
+      Promise.reject(new Error('Backend no disponible')),
+      Promise.resolve({ id: 1, nombre: 'Usuario', apellidos: 'Test', correo: 'u@duoc.cl', rol: 'ADMINISTRADOR' }),
+    );
+    renderRoute(['ADMINISTRADOR']);
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('No se pudo validar la sesión'));
+    expect(screen.queryByText('Pantalla de login')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(screen.getByText('Contenido privado')).toBeTruthy());
   });
 
   it('redirige a inicio cuando el rol no esta permitido', async () => {

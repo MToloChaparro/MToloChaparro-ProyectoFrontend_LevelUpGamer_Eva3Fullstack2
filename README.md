@@ -37,7 +37,7 @@ Aplicación web frontend desarrollada con **React**, **Vite** y **Bootstrap 5** 
 ## Requisitos Previos
 
 1. **Node.js** (versión LTS recomendada) y **npm** instalados.
-2. **Backend en ejecución** (Spring Boot + MySQL, por ejemplo en `http://localhost:8080`) para pruebas de integración reales; las pruebas unitarias del frontend pueden ejecutarse con mocks/helpers sin depender de la base de datos.
+2. **Backend en ejecución** (Spring Boot + MySQL, por ejemplo en `http://localhost:8081`) para pruebas de integración reales; las pruebas unitarias del frontend pueden ejecutarse con mocks/helpers sin depender de la base de datos.
 
 ---
 
@@ -45,11 +45,11 @@ Aplicación web frontend desarrollada con **React**, **Vite** y **Bootstrap 5** 
 
 ### 1. Variables de Entorno
 
-Configura la URL base de la API en tu archivo `.env` (o mediante variable de entorno al iniciar Vite):
+La URL predeterminada de la API es `http://localhost:8081/api/v1`. Para cambiarla, copia `.env.example` a `.env` y ajusta `VITE_API_URL` al puerto del backend:
 
 | Variable | Descripción | Ejemplo / Valor habitual |
 | :--- | :--- | :--- |
-| `VITE_API_URL` | URL base del backend REST | `http://localhost:8080/api/v1` |
+| `VITE_API_URL` | URL base del backend REST | `http://localhost:8081/api/v1` |
 
 ### 2. Instalar Dependencias y Levantar el Servidor de Desarrollo
 
@@ -58,16 +58,19 @@ Entra a la carpeta del proyecto frontend (`Evaluacion_FullstackII-main/Evaluacio
 **En PowerShell (Windows):**
 ```powershell
 cd "C:\Users\Pc\Downloads\Evaluacion_FullstackII-main\Evaluacion_FullstackII-main"
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
+Abre la URL que muestra Vite (habitualmente `http://localhost:5173`). Usa `localhost`, no `127.0.0.1`, porque el backend debe permitir ese origen en CORS.
+
 ### Roles de Usuario:
 
-| Rol | Correo | Contraseña | Acceso / Permisos |
+| Rol | Cuenta | Credenciales | Acceso / Permisos |
 | :--- | :--- | :--- | :--- |
-| **ADMINISTRADOR** *(precargada)* | `admin@duoc.cl` | `Adm1n#2026` | Acceso total (gestión de productos, categorías, usuarios y cambio de estados de órdenes). |
-| **VENDEDOR** *(precargada)* | `vendedor@duoc.cl` | `Vend#2026!` | Acceso restringido al panel administrativo (visualización de productos y órdenes). |
+| **ADMINISTRADOR** *(precargada)* | Cuenta semilla del backend | No publicar; definida por entorno | Acceso total (gestión de productos, categorías, usuarios y cambio de estados de órdenes). |
+| **VENDEDOR** *(precargada)* | Cuenta semilla del backend | No publicar; definida por entorno | Acceso restringido al panel administrativo (visualización de productos y órdenes). |
 | **CLIENTE** *(registro libre)* | Correo válido (`@duoc.cl`, `@profesor.duoc.cl`, `@gmail.com`) | Definida al registrarse (4 a 10 caracteres) | Tienda, carrito de compras, checkout e historial de compras propio. |
 
 

@@ -7,9 +7,9 @@ import { CartProvider } from '../context/CartContext';
 import { api } from '../services/api';
 
 const sampleProducts = [
-  { id: 1, nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' }, precio: 59990, precioOferta: null, stock: 5, imagenUrl: '/images/zelda.png' },
-  { id: 2, nombre: 'Overwatch', categoria: { id: 2, nombre: 'Shooter' }, precio: 39990, precioOferta: null, stock: 8, imagenUrl: '/images/ow.png' },
-  { id: 3, nombre: 'Fortnite', categoria: { id: 2, nombre: 'Shooter' }, precio: 29990, precioOferta: 14990, stock: 12, imagenUrl: '/images/fn.png' },
+  { id: 1, nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' }, precio: 59990, precioOferta: null, stock: 5, imagenUrl: '/images/legacy/banner.png' },
+  { id: 2, nombre: 'Overwatch', categoria: { id: 2, nombre: 'Shooter' }, precio: 39990, precioOferta: null, stock: 8, imagenUrl: '/images/legacy/banner2.png' },
+  { id: 3, nombre: 'Fortnite', categoria: { id: 2, nombre: 'Shooter' }, precio: 29990, precioOferta: 14990, stock: 12, imagenUrl: '/images/legacy/Luna.png' },
 ];
 
 const sampleCategories = [

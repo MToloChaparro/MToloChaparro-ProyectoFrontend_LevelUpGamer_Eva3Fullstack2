@@ -4,7 +4,13 @@ module.exports = async function (config) {
   config.set({
     basePath: '',
     frameworks: ['jasmine', 'webpack'],
-    files: ['src/test/**/*.test.jsx'],
+    files: [
+      'src/test/**/*.test.jsx',
+      { pattern: 'public/**/*', included: false, watched: false },
+    ],
+    proxies: {
+      '/images/': '/base/public/images/',
+    },
     preprocessors: {
       'src/test/**/*.test.jsx': ['webpack'],
     },
