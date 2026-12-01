@@ -88,4 +88,28 @@ describe('Home filtros, ofertas y busqueda', () => {
     await waitFor(() => expect(screen.getByText('Consola Pro')).toBeTruthy());
     expect(screen.queryByText('Zelda Adventure')).toBeNull();
   });
+
+  it('ordena por precio de oferta y por nombre en ambos sentidos', async () => {
+    spyOn(api, 'getProductos').and.resolveTo(sampleProducts);
+    spyOn(api, 'getCategorias').and.resolveTo([]);
+
+    renderHome();
+    await waitFor(() => expect(screen.getByText('Consola Pro')).toBeTruthy());
+    const getProductNames = () => screen.getAllByRole('link')
+      .map((link) => link.textContent)
+      .filter((name) => ['Zelda Adventure', 'Consola Pro'].includes(name));
+    const sortSelect = screen.getByRole('combobox', { name: 'Ordenar productos' });
+
+    fireEvent.change(sortSelect, { target: { value: 'price-asc' } });
+    expect(getProductNames()).toEqual(['Zelda Adventure', 'Consola Pro']);
+
+    fireEvent.change(sortSelect, { target: { value: 'price-desc' } });
+    expect(getProductNames()).toEqual(['Consola Pro', 'Zelda Adventure']);
+
+    fireEvent.change(sortSelect, { target: { value: 'name-asc' } });
+    expect(getProductNames()).toEqual(['Consola Pro', 'Zelda Adventure']);
+
+    fireEvent.change(sortSelect, { target: { value: 'name-desc' } });
+    expect(getProductNames()).toEqual(['Zelda Adventure', 'Consola Pro']);
+  });
 });

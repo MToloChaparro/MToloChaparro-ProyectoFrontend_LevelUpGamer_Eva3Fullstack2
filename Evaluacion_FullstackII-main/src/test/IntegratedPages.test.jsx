@@ -62,6 +62,31 @@ describe('Paginas integradas de la tienda', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'The Legend of Zelda' })).toBeTruthy());
   });
 
+  it('permite cambiar la foto principal desde la galeria del producto', async () => {
+    spyOn(api, 'getProducto').and.resolveTo({
+      id: 1, nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' },
+      descripcion: 'Aventura epica', precio: 59990, precioOferta: null, stock: 5,
+      imagenUrl: 'https://example.com/portada.jpg',
+      imagenes: ['https://example.com/portada.jpg', 'https://example.com/detalle.jpg'],
+    });
+
+    renderProduct('/productos/1');
+
+    const mainImage = await screen.findByAltText('The Legend of Zelda - imagen 1');
+    expect(mainImage.src).toContain('portada.jpg');
+    fireEvent.click(screen.getByRole('button', { name: 'Imagen siguiente' }));
+    expect(screen.getByAltText('The Legend of Zelda - imagen 2').src).toContain('detalle.jpg');
+    expect(screen.getByText('2 / 2')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Imagen siguiente' }));
+    expect(screen.getByAltText('The Legend of Zelda - imagen 1').src).toContain('portada.jpg');
+    fireEvent.click(screen.getByRole('button', { name: 'Imagen anterior' }));
+    expect(screen.getByAltText('The Legend of Zelda - imagen 2').src).toContain('detalle.jpg');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver imagen 1 de The Legend of Zelda' }));
+    expect(screen.getByAltText('The Legend of Zelda - imagen 1').src).toContain('portada.jpg');
+  });
+
   it('informa cuando el producto solicitado no existe', async () => {
     spyOn(api, 'getProducto').and.rejectWith(new Error('Producto no encontrado'));
 
@@ -81,12 +106,85 @@ describe('Paginas integradas de la tienda', () => {
     });
 
     renderAdmin('/admin/productos');
+    expect(await screen.findByPlaceholderText('Código (ej: JUE-01)')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Categoría...' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('Stock crítico')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Descripción breve')).toBeTruthy();
     await llenarFormularioProducto('JUE-99', 'Juego Admin');
     fireEvent.click(screen.getByRole('button', { name: /Agregar producto/i }));
 
     await waitFor(() => {
       expect(api.crearProducto).toHaveBeenCalled();
       expect(screen.getByText('Juego Admin')).toBeTruthy();
+    });
+  });
+
+  it('permite editar los detalles de un producto existente', async () => {
+    setAdminMocks();
+    const existing = {
+      id: 1, codigo: 'ZEL-01', nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' },
+      descripcion: 'Aventura epica', precio: 59990, precioOferta: null, stock: 4, stockCritico: 2, imagenUrl: '',
+    };
+    spyOn(api, 'getProductos').and.resolveTo([existing]);
+    spyOn(api, 'getCategorias').and.resolveTo([{ id: 1, nombre: 'Aventura' }]);
+    spyOn(api, 'todasLasOrdenes').and.resolveTo([]);
+    spyOn(api, 'actualizarProducto').and.callFake(async (id, payload) => ({
+      ...existing,
+      ...payload,
+      categoria: { id: payload.categoriaId, nombre: 'Aventura' },
+    }));
+
+    renderAdmin('/admin/productos');
+
+    await screen.findByText('The Legend of Zelda');
+    fireEvent.click(screen.getByRole('button', { name: 'Editar The Legend of Zelda' }));
+    expect(screen.getByDisplayValue('ZEL-01')).toBeTruthy();
+    expect(screen.getByDisplayValue('Aventura epica')).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText('Nombre'), { target: { value: 'Zelda: Tears of the Kingdom' } });
+    fireEvent.change(screen.getByPlaceholderText('Precio normal'), { target: { value: '64990' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() => {
+      expect(api.actualizarProducto).toHaveBeenCalledWith(1, jasmine.objectContaining({
+        codigo: 'ZEL-01',
+        nombre: 'Zelda: Tears of the Kingdom',
+        descripcion: 'Aventura epica',
+        precio: 64990,
+        precioOferta: null,
+        stock: 4,
+        stockCritico: 2,
+        categoriaId: 1,
+        imagenUrl: null,
+      }));
+      expect(screen.getByText('Zelda: Tears of the Kingdom')).toBeTruthy();
+    });
+  });
+
+  it('conserva y permite quitar imágenes existentes al editar un producto', async () => {
+    setAdminMocks();
+    const existing = {
+      id: 1, codigo: 'ZEL-01', nombre: 'The Legend of Zelda', categoria: { id: 1, nombre: 'Aventura' },
+      descripcion: 'Aventura epica', precio: 59990, precioOferta: null, stock: 4, stockCritico: 2,
+      imagenUrl: 'https://example.com/portada.jpg',
+      imagenes: ['https://example.com/portada.jpg', 'https://example.com/detalle.jpg'],
+    };
+    spyOn(api, 'getProductos').and.resolveTo([existing]);
+    spyOn(api, 'getCategorias').and.resolveTo([{ id: 1, nombre: 'Aventura' }]);
+    spyOn(api, 'todasLasOrdenes').and.resolveTo([]);
+    spyOn(api, 'actualizarProducto').and.resolveTo({ ...existing, imagenes: [existing.imagenUrl] });
+
+    renderAdmin('/admin/productos');
+
+    await screen.findByText('The Legend of Zelda');
+    fireEvent.click(screen.getByRole('button', { name: 'Editar The Legend of Zelda' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar imagen 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() => {
+      expect(api.actualizarProducto).toHaveBeenCalledWith(1, jasmine.objectContaining({
+        imagenUrl: existing.imagenUrl,
+        imagenes: [existing.imagenUrl],
+      }));
     });
   });
 
@@ -114,6 +212,34 @@ describe('Paginas integradas de la tienda', () => {
       if (!api.crearProducto.calls.count()) throw new Error('Esperando crearProducto');
       expect(screen.getByText('Juego con portada')).toBeTruthy();
     }, { timeout: 2000 });
+  });
+
+  it('guarda varias imágenes en el orden seleccionado al agregar un producto', async () => {
+    setAdminMocks();
+    spyOn(api, 'getProductos').and.resolveTo([]);
+    spyOn(api, 'getCategorias').and.resolveTo([{ id: 1, nombre: 'Aventura' }]);
+    spyOn(api, 'todasLasOrdenes').and.resolveTo([]);
+    spyOn(api, 'crearProducto').and.resolveTo({
+      id: 101, codigo: 'JUE-101', nombre: 'Juego con galeria', categoria: { id: 1, nombre: 'Aventura' },
+      precio: 2500, precioOferta: null, stock: 4, imagenUrl: 'data:image/png;base64,primera',
+      imagenes: ['data:image/png;base64,primera', 'data:image/jpeg;base64,segunda'],
+    });
+
+    renderAdmin('/admin/productos');
+    await llenarFormularioProducto('JUE-101', 'Juego con galeria');
+    pickFiles(await screen.findByLabelText(/Imagen local/i), [
+      new File(['first'], 'primera.png', { type: 'image/png' }),
+      new File(['second'], 'segunda.jpg', { type: 'image/jpeg' }),
+    ]);
+
+    await screen.findByAltText('Vista previa imagen 2');
+    fireEvent.click(screen.getByRole('button', { name: /Agregar producto/i }));
+
+    await waitFor(() => {
+      const payload = api.crearProducto.calls.mostRecent().args[0];
+      expect(payload.imagenes.length).toBe(2);
+      expect(payload.imagenUrl).toBe(payload.imagenes[0]);
+    });
   });
 
   it('permite reemplazar la imagen de un producto que ya existe', async () => {

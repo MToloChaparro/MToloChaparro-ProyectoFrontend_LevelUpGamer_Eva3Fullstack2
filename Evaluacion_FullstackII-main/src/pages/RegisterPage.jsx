@@ -56,8 +56,8 @@ const RegisterPage = () => {
             <h1 className="mb-4">Crear cuenta</h1>
             <form onSubmit={handleSubmit}>
               <div className="mb-3">
-                <label className="form-label" htmlFor="register-run">RUN (sin puntos ni guion)</label>
-                <input id="register-run" name="run" type="text" className="form-control" placeholder="19011022K" required />
+                <label className="form-label" htmlFor="register-run">RUN (con o sin puntos y guion)</label>
+                <input id="register-run" name="run" type="text" className="form-control" placeholder="19.011.022-2" required />
                 {fieldErrors.run && <small className="text-danger">{fieldErrors.run}</small>}
               </div>
 

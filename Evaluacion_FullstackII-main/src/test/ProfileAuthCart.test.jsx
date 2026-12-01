@@ -20,7 +20,7 @@ describe('Flujos de cuenta, perfil y carrito', () => {
     spyOn(api, 'register').and.resolveTo({
       accessToken: 'jwt-test',
       refreshToken: 'refresh-test',
-      usuario: { id: 1, nombre: 'Ana', apellidos: 'Demo', correo: 'ana@example.com', rol: 'CLIENTE' },
+      usuario: { id: 1, nombre: 'Ana', apellidos: 'Demo', correo: 'ana@gmail.com', rol: 'CLIENTE' },
     });
     spyOn(api, 'misOrdenes').and.resolveTo([]);
 
@@ -37,15 +37,16 @@ describe('Flujos de cuenta, perfil y carrito', () => {
       </MemoryRouter>
     );
 
-    fireEvent.change(screen.getByLabelText(/RUN/i), { target: { value: '19011022K' } });
+    fireEvent.change(screen.getByLabelText(/RUN/i), { target: { value: '19.011.022-2' } });
     fireEvent.change(screen.getByLabelText(/^Nombre$/i), { target: { value: 'Ana' } });
     fireEvent.change(screen.getByLabelText(/Apellidos/i), { target: { value: 'Demo' } });
-    fireEvent.change(screen.getByLabelText(/Correo/i), { target: { value: 'ana@example.com' } });
+    fireEvent.change(screen.getByLabelText(/Correo/i), { target: { value: 'ana@gmail.com' } });
     fireEvent.change(screen.getByLabelText(/Contrase/i), { target: { value: 'clave12' } });
     fireEvent.change(screen.getByLabelText(/Direcci/i), { target: { value: 'Calle Falsa 123' } });
     fireEvent.click(screen.getByRole('button', { name: /Registrarme/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /Mi perfil/i })).toBeTruthy());
+    expect(api.register).toHaveBeenCalledWith(jasmine.objectContaining({ run: '190110222' }));
     expect(localStorage.getItem('password')).toBeNull();
   });
 
@@ -95,8 +96,73 @@ describe('Flujos de cuenta, perfil y carrito', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /Mi perfil/i })).toBeTruthy();
-      expect(screen.getByText(/Ana Actualizada/i)).toBeTruthy();
+      expect(screen.getAllByText(/Ana Actualizada/i).length).toBeGreaterThan(0);
     });
+  });
+
+  it('guarda una foto de perfil y muestra el historial y resumen de compras', async () => {
+    const dataUrl = 'data:image/png;base64,dGVzdA==';
+    const readerMock = {
+      result: '',
+      onload: null,
+      onerror: null,
+      readAsDataURL: jasmine.createSpy('readAsDataURL').and.callFake(() => {
+        readerMock.result = dataUrl;
+        if (readerMock.onload) readerMock.onload();
+      }),
+    };
+    spyOn(window, 'FileReader').and.returnValue(readerMock);
+    tokenStore.set('jwt-photo', 'refresh-photo');
+    spyOn(api, 'me').and.resolveTo({
+      id: 8, nombre: 'Ana', apellidos: 'Actualizada', correo: 'ana@example.com', rol: 'CLIENTE',
+    });
+    spyOn(api, 'misOrdenes').and.resolveTo([{
+      id: 15,
+      estado: 'ENTREGADA',
+      fecha: '2026-11-20T12:00:00Z',
+      direccion: 'Calle 123',
+      total: 10000,
+      lineas: [{ producto: 'Juego de prueba', cantidad: 2, precioUnitario: 5000 }],
+    }]);
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <CartProvider>
+            <ProfilePage />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await screen.findByText('Orden #15');
+    expect(screen.getByText('Órdenes registradas')).toBeTruthy();
+    expect(screen.getByText(/Juego de prueba × 2/)).toBeTruthy();
+    expect(screen.getByText(/Calle 123/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Opciones del perfil' }));
+    expect(screen.getByRole('region', { name: 'Opciones del perfil' })).toBeTruthy();
+    expect(screen.queryByText(/guardada en este navegador/i)).toBeNull();
+    expect(screen.queryByText(/Fondo personalizado de hasta/i)).toBeNull();
+    const photo = new File(['image'], 'perfil.png', { type: 'image/png' });
+    pickFiles(screen.getByLabelText('Foto de perfil'), [photo]);
+    await waitFor(() => expect(screen.getByAltText('Foto de perfil de Ana')).toBeTruthy());
+    expect(localStorage.getItem('levelup-profile-photo-8')).toBe(dataUrl);
+
+    const cover = new File(['cover'], 'fondo.png', { type: 'image/png' });
+    pickFiles(screen.getByLabelText('Foto de fondo del perfil'), [cover]);
+    await waitFor(() => expect(readerMock.readAsDataURL.calls.count()).toBe(2));
+    await waitFor(() => expect(localStorage.getItem('levelup-profile-cover-8')).toBe(dataUrl));
+    const profileHero = screen.getByRole('heading', { name: 'Mi perfil' }).closest('.profile-hero');
+    expect(profileHero.style.backgroundImage).toContain(dataUrl);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer fondo azul' }));
+    expect(localStorage.getItem('levelup-profile-cover-8')).toBeNull();
+    expect(profileHero.style.backgroundImage).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar foto de perfil' }));
+    expect(localStorage.getItem('levelup-profile-photo-8')).toBeNull();
+    expect(screen.getByLabelText('Iniciales del perfil').textContent).toBe('AA');
   });
 
   it('muestra la invitacion a iniciar sesion cuando no existe perfil', () => {
@@ -112,6 +178,7 @@ describe('Flujos de cuenta, perfil y carrito', () => {
 
     expect(screen.getByRole('heading', { name: /Tu perfil/i })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Iniciar sesi/i })).toBeTruthy();
+    expect(screen.getByText('Inicia sesión para ver tu cuenta y tus compras.')).toBeTruthy();
   });
 
   it('no permite continuar la compra con el carrito vacio', () => {

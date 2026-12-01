@@ -20,7 +20,7 @@ Aplicación web frontend desarrollada con **React**, **Vite** y **Bootstrap 5** 
 
 - **Catálogo organizado y búsqueda rápida:** Navegación por macro-categorías y subcategorías por plataforma o marca, vista dedicada de ofertas y tarjetas de producto con disponibilidad y estado de stock.
 - **Flujo de compra completo:** Carrito persistente, selección de región y comuna de Chile en el checkout, comprobante de compra e historial de órdenes en el perfil del usuario.
-- **Operación por roles en el frontend:** Acceso protegido a rutas y vistas administrativas donde el **Administrador** gestiona productos (incluyendo carga de imágenes), categorías y estados de órdenes, mientras el **Vendedor** opera en modo consulta/seguimiento según los permisos del backend.
+- **Operación por roles en el frontend:** Acceso protegido a rutas y vistas administrativas donde el **Administrador** gestiona productos (incluida una galería de hasta ocho imágenes por producto), categorías y estados de órdenes, mientras el **Vendedor** opera en modo consulta/seguimiento según los permisos del backend.
 
 ---
 
